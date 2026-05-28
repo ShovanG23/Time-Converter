@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NYT ⇄ IST Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0b0f0e;
+    --surface: #141918;
+    --surface2: #1c2220;
+    --border: rgba(255,255,255,0.07);
+    --accent: #2fe5a7;
+    --accent-dim: rgba(47,229,167,0.12);
+    --accent-dim2: rgba(47,229,167,0.06);
+    --text: #e8f0ed;
+    --muted: #6b8278;
+    --ny: #5ba4f5;
+    --ny-dim: rgba(91,164,245,0.12);
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+  .container { width: 100%; max-width: 520px; }
+  header { margin-bottom: 2rem; text-align: center; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 0.75rem; }
+  .logo-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.7); }
+  }
+  h1 { font-family: var(--mono); font-size: 1.1rem; font-weight: 500; letter-spacing: 0.08em; color: var(--text); }
+  .subtitle { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.04em; }
+
+  /* Toggle */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; margin-bottom: 1.5rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 4px; width: fit-content; margin-left: auto; margin-right: auto;
+  }
+  .toggle-btn {
+    font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.05em;
+    padding: 0.45rem 1rem; border-radius: 8px; border: none;
+    cursor: pointer; transition: background 0.2s, color 0.2s;
+    background: transparent; color: var(--muted);
+  }
+  .toggle-btn.active { background: var(--surface2); color: var(--text); }
+  .toggle-sep { font-size: 0.9rem; color: var(--muted); padding: 0 2px; }
+
+  .input-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin-bottom: 1.25rem;
+  }
+  .input-label {
+    font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .input-label::before { content: ''; display: inline-block; width: 16px; height: 1px; background: var(--muted); }
+  .inputs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  input[type="date"], input[type="time"] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); font-family: var(--mono);
+    font-size: 0.95rem; padding: 0.7rem 0.9rem; outline: none;
+    transition: border-color 0.2s; appearance: none; -webkit-appearance: none;
+  }
+  input[type="date"]:focus, input[type="time"]:focus { border-color: rgba(47,229,167,0.4); }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cursor: pointer; }
+  .now-btn {
+    width: 100%; background: var(--accent-dim2); border: 1px solid rgba(47,229,167,0.2);
+    border-radius: 10px; color: var(--accent); font-family: var(--mono);
+    font-size: 0.8rem; letter-spacing: 0.06em; padding: 0.6rem;
+    cursor: pointer; transition: background 0.2s, border-color 0.2s;
+  }
+  .now-btn:hover { background: var(--accent-dim); border-color: rgba(47,229,167,0.4); }
+
+  .results { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: center; margin-bottom: 1.25rem; }
+  .result-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.25rem 1rem; text-align: center;
+  }
+  .result-card.ny { border-top: 2px solid var(--ny); }
+  .result-card.ist { border-top: 2px solid var(--accent); }
+  .tz-tag {
+    font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 6px; display: inline-block;
+    margin-bottom: 0.75rem; font-family: var(--mono);
+  }
+  .tz-tag.ny { background: var(--ny-dim); color: var(--ny); }
+  .tz-tag.ist { background: var(--accent-dim); color: var(--accent); }
+  .big-time {
+    font-family: var(--mono); font-size: 1.9rem; font-weight: 500;
+    letter-spacing: -0.02em; color: var(--text); line-height: 1; margin-bottom: 6px;
+  }
+  .big-date { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.02em; }
+  .arrow-wrap { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.1rem; }
+  .offset-bar {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.75rem 1rem;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .offset-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .offset-value { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .dst-tag { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); background: var(--surface2); padding: 2px 8px; border-radius: 6px; }
+  footer { text-align: center; margin-top: 2rem; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      <h1 id="header-title">NYT ⇄ IST</h1>
+      <div class="logo-dot"></div>
+    </div>
+    <p class="subtitle">New York Time · India Standard Time</p>
+  </header>
+
+  <div class="toggle-row">
+    <button class="toggle-btn active" id="btn-nyt" onclick="setMode('nyt')">NYT → IST</button>
+    <span class="toggle-sep">⇄</span>
+    <button class="toggle-btn" id="btn-ist" onclick="setMode('ist')">IST → NYT</button>
+  </div>
+
+  <div class="input-card">
+    <div class="input-label" id="input-label">New York time</div>
+    <div class="inputs-row">
+      <input type="date" id="in-date" />
+      <input type="time" id="in-time" />
+    </div>
+    <button class="now-btn" onclick="setNow()">⟳ &nbsp;<span id="now-label">Use current NY time</span></button>
+  </div>
+
+  <div class="results">
+    <div class="result-card" id="card-from">
+      <span class="tz-tag ny" id="tag-from">New York</span>
+      <div class="big-time" id="from-display">—</div>
+      <div class="big-date" id="from-date-display"></div>
+    </div>
+    <div class="arrow-wrap">→</div>
+    <div class="result-card" id="card-to">
+      <span class="tz-tag ist" id="tag-to">India IST</span>
+      <div class="big-time" id="to-display">—</div>
+      <div class="big-date" id="to-date-display"></div>
+    </div>
+  </div>
+
+  <div class="offset-bar">
+    <span class="offset-label">Offset</span>
+    <span class="offset-value" id="offset-value">—</span>
+    <span class="dst-tag" id="dst-tag">—</span>
+  </div>
+
+  <footer>DST-aware · works offline</footer>
+</div>
+
+<script>
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let mode = 'nyt'; // 'nyt' = NYT→IST, 'ist' = IST→NYT
+
+function fmt12(h, m) {
+  const ap = h >= 12 ? 'PM' : 'AM';
+  return `${h % 12 || 12}:${String(m).padStart(2,'0')} ${ap}`;
+}
+function fmtDate(d) {
+  return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+function nthSunday(y, m, n) {
+  let d = new Date(Date.UTC(y, m - 1, 1)), count = 0;
+  while (true) {
+    if (d.getUTCDay() === 0 && ++count === n) return d.getUTCDate();
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+}
+function isNYDST(y, mo, dy, h) {
+  if (mo > 3 && mo < 11) return true;
+  if (mo < 3 || mo > 11) return false;
+  const start = nthSunday(y, 3, 2);
+  const end   = nthSunday(y, 11, 1);
+  if (mo === 3)  return dy > start || (dy === start && h >= 2);
+  if (mo === 11) return dy < end   || (dy === end   && h < 2);
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-nyt').classList.toggle('active', m === 'nyt');
+  document.getElementById('btn-ist').classList.toggle('active', m === 'ist');
+
+  if (m === 'nyt') {
+    document.getElementById('input-label').textContent = 'New York time';
+    document.getElementById('now-label').textContent = 'Use current NY time';
+    document.getElementById('tag-from').textContent = 'New York';
+    document.getElementById('tag-from').className = 'tz-tag ny';
+    document.getElementById('card-from').className = 'result-card ny';
+    document.getElementById('tag-to').textContent = 'India IST';
+    document.getElementById('tag-to').className = 'tz-tag ist';
+    document.getElementById('card-to').className = 'result-card ist';
+  } else {
+    document.getElementById('input-label').textContent = 'India (IST) time';
+    document.getElementById('now-label').textContent = 'Use current IST time';
+    document.getElementById('tag-from').textContent = 'India IST';
+    document.getElementById('tag-from').className = 'tz-tag ist';
+    document.getElementById('card-from').className = 'result-card ist';
+    document.getElementById('tag-to').textContent = 'New York';
+    document.getElementById('tag-to').className = 'tz-tag ny';
+    document.getElementById('card-to').className = 'result-card ny';
+  }
+  setNow();
+}
+
+function convert() {
+  const dv = document.getElementById('in-date').value;
+  const tv = document.getElementById('in-time').value;
+  if (!dv || !tv) return;
+
+  const [y, mo, dy] = dv.split('-').map(Number);
+  const [h, m] = tv.split(':').map(Number);
+
+  if (mode === 'nyt') {
+    // NYT → IST
+    const dst = isNYDST(y, mo, dy, h);
+    const nyOff = dst ? -240 : -300;
+    const utcMs = Date.UTC(y, mo - 1, dy, h, m) - nyOff * 60000;
+    const istMs = utcMs + (5 * 60 + 30) * 60000;
+    const ist = new Date(istMs);
+
+    document.getElementById('from-display').textContent = fmt12(h, m);
+    document.getElementById('from-date-display').textContent =
+      `${DAYS[new Date(Date.UTC(y,mo-1,dy)).getUTCDay()]}, ${dy} ${MONTHS[mo-1]} ${y}`;
+    document.getElementById('to-display').textContent = fmt12(ist.getUTCHours(), ist.getUTCMinutes());
+    document.getElementById('to-date-display').textContent = fmtDate(ist);
+
+    const diff = (5 * 60 + 30) - nyOff;
+    const dh = Math.floor(diff / 60), dm = diff % 60;
+    document.getElementById('offset-value').textContent = `IST is +${dh}h ${dm > 0 ? dm + 'm' : ''} ahead`;
+    document.getElementById('dst-tag').textContent = dst ? 'EDT (UTC−4)' : 'EST (UTC−5)';
+
+  } else {
+    // IST → NYT
+    // IST is always UTC+5:30
+    const utcMs = Date.UTC(y, mo - 1, dy, h, m) - (5 * 60 + 30) * 60000;
+    // Determine NY offset based on UTC time
+    const utcDate = new Date(utcMs);
+    const uy = utcDate.getUTCFullYear(), umo = utcDate.getUTCMonth()+1, udy = utcDate.getUTCDate(), uh = utcDate.getUTCHours();
+    const dst = isNYDST(uy, umo, udy, uh);
+    const nyOff = dst ? -240 : -300;
+    const nyMs = utcMs + nyOff * 60000;
+    const ny = new Date(nyMs);
+
+    document.getElementById('from-display').textContent = fmt12(h, m);
+    document.getElementById('from-date-display').textContent =
+      `${DAYS[new Date(Date.UTC(y,mo-1,dy)).getUTCDay()]}, ${dy} ${MONTHS[mo-1]} ${y}`;
+    document.getElementById('to-display').textContent = fmt12(ny.getUTCHours(), ny.getUTCMinutes());
+    document.getElementById('to-date-display').textContent = fmtDate(ny);
+
+    const diff = (5 * 60 + 30) - nyOff;
+    const dh = Math.floor(diff / 60), dm = diff % 60;
+    document.getElementById('offset-value').textContent = `IST is +${dh}h ${dm > 0 ? dm + 'm' : ''} ahead`;
+    document.getElementById('dst-tag').textContent = dst ? 'EDT (UTC−4)' : 'EST (UTC−5)';
+  }
+}
+
+function setNow() {
+  const now = new Date();
+  let yyyy, mm, dd, hh, min;
+
+  if (mode === 'nyt') {
+    const y = now.getUTCFullYear(), mo = now.getUTCMonth()+1, dy = now.getUTCDate();
+    const h = now.getUTCHours(), m = now.getUTCMinutes();
+    const dst = isNYDST(y, mo, dy, h);
+    const nyOff = dst ? -240 : -300;
+    const ny = new Date(now.getTime() + nyOff * 60000);
+    yyyy = ny.getUTCFullYear(); mm = ny.getUTCMonth()+1; dd = ny.getUTCDate();
+    hh = ny.getUTCHours(); min = ny.getUTCMinutes();
+  } else {
+    // IST = UTC+5:30
+    const ist = new Date(now.getTime() + (5*60+30)*60000);
+    yyyy = ist.getUTCFullYear(); mm = ist.getUTCMonth()+1; dd = ist.getUTCDate();
+    hh = ist.getUTCHours(); min = ist.getUTCMinutes();
+  }
+
+  document.getElementById('in-date').value =
+    `${yyyy}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+  document.getElementById('in-time').value =
+    `${String(hh).padStart(2,'0')}:${String(min).padStart(2,'0')}`;
+  convert();
+}
+
+document.getElementById('in-time').addEventListener('input', convert);
+document.getElementById('in-date').addEventListener('input', convert);
+setNow();
+</script>
+</body>
+</html>
